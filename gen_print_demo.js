@@ -45,6 +45,14 @@ var q = {
 document.body.setAttribute('data-both', buildQuotePrintHtml(q, { lang:'both',  preview:true }));
 document.body.setAttribute('data-zh',   buildQuotePrintHtml(q, { lang:'zh',    preview:true }));
 document.body.setAttribute('data-en',   buildQuotePrintHtml(q, { lang:'en',    preview:true }));
+/* 真实打印路径（preview:false，无 A4 纸面样式），用于验证打印页数与分页 */
+document.body.setAttribute('data-both-p', buildQuotePrintHtml(q, { lang:'both' }));
+document.body.setAttribute('data-en-p',   buildQuotePrintHtml(q, { lang:'en' }));
+/* 长单：15 行产品，验证跨页不塌 */
+var many = [];
+for (var i = 0; i < 15; i++) { many.push(lines[i % lines.length]); }
+var qLong = Object.assign({}, q, { items: JSON.stringify({ schema:2, meta:{ exchange_rate:1, version:1 }, lines: many }) });
+document.body.setAttribute('data-long-p', buildQuotePrintHtml(qLong, { lang:'both' }));
 `;
 const s = doc.createElement('script');
 s.textContent = stubs + '\n' + calcBlk + '\n' + printBlk + '\n(function(){' + driver + '})();';
@@ -54,7 +62,10 @@ setTimeout(()=>{
   const files = [
     ['data-both', '报价单示例-双语.html'],
     ['data-zh',   '报价单示例-中文.html'],
-    ['data-en',   '报价单示例-English.html']
+    ['data-en',   '报价单示例-English.html'],
+    ['data-both-p', '_print_both.html'],
+    ['data-en-p',   '_print_en.html'],
+    ['data-long-p', '_print_long.html']
   ];
   let n = 0;
   files.forEach(([attr, name]) => {

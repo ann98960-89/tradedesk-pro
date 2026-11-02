@@ -2,3 +2,4 @@ node_modules/
 package-lock.json
 .workbuddy-ai/
 shot-*.png
+_print_*.html
