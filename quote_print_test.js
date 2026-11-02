@@ -130,7 +130,7 @@ ok('不含工厂价 9500', out.indexOf('9500')<0 && out.indexOf('9,500')<0);
 /* 金额核对 */
 var sum = _calcQuoteSummary(_quoteLines(quote), _quoteMeta(quote));
 var wantTotal = sum.quoted;
-var m = out.match(/合计 Total（CIF）<\\/td><td class="num total-line">\\$([\\d,]+\\.\\d\\d)/);
+var m = out.match(/合计 \\/ Total \\(CIF\\)<\\/td><td class="num total-line">\\$([\\d,]+\\.\\d\\d)/);
 ok('合计金额正确', m && Math.abs(parseFloat(m[1].replace(/,/g,'')) - wantTotal) < 0.05, m?m[1]:'未匹配');
 console.log('合计', m?m[1]:'(未匹配)', '期望', wantTotal.toFixed(2));
 
@@ -161,16 +161,107 @@ eq('数量 11.25 显示 11.25', _fmtQty(11.25), '11.25');
 eq('数量 1234.5 带千分位', _fmtQty(1234.5), '1,234.5');
 ok('打印件里不出现 1.50', out.indexOf('>1.50<') < 0);
 
-/* ===== 4. 人民币单要有金额大写 ===== */
+/* ===== 4. 人民币单：中文大写 + 英文大写 ===== */
 var cnyQuote = Object.assign({}, quote, { currency:'CNY', incoterms:'FOB',
   items: JSON.stringify({ schema:2, meta:{ exchange_rate:1, version:1 }, lines:[lines[0]] }) });
 var out2 = buildQuotePrintHtml(cnyQuote);
 ok('人民币单含金额大写', out2.indexOf('金额大写')>=0);
 ok('人民币单符号 ¥', out2.indexOf('¥')>=0);
 ok('FOB 单说明不含保险', out2.indexOf('含内陆运输、进仓、报关、码头及货代费用，不含海运费及保险')>=0);
-var words = (out2.match(/金额大写：<\\/b>([^<]+)</)||[])[1];
-console.log('人民币单大写:', words);
-ok('大写内容非空', !!words && words.indexOf('元')>=0);
+var words = (out2.match(/金额大写[\\s\\S]*?class="val">([^<]+)<\\/span>/)||[])[1];
+console.log('人民币单中文大写:', words);
+ok('中文大写内容非空', !!words && words.indexOf('元')>=0);
+ok('人民币单中文大写不带外币前缀', !!words && words.indexOf('美元')<0 && words.indexOf('欧元')<0);
+ok('双语模式含英文大写', out2.indexOf('SAY RMB ')>=0);
+ok('英文大写以 ONLY. 结尾', /ONLY\\./.test(out2));
+
+/* ===== 4b. 金额英文大写（美元/人民币/欧元）===== */
+console.log('\\n--- 金额英文大写 ---');
+var enCases = [
+  [0,           'CNY', 'SAY RMB ZERO AND 00/100 ONLY.'],
+  [1,           'CNY', 'SAY RMB ONE AND 00/100 ONLY.'],
+  [9,           'CNY', 'SAY RMB NINE AND 00/100 ONLY.'],
+  [10,          'CNY', 'SAY RMB TEN AND 00/100 ONLY.'],
+  [19,          'CNY', 'SAY RMB NINETEEN AND 00/100 ONLY.'],
+  [20,          'CNY', 'SAY RMB TWENTY AND 00/100 ONLY.'],
+  [21,          'CNY', 'SAY RMB TWENTY-ONE AND 00/100 ONLY.'],
+  [99,          'CNY', 'SAY RMB NINETY-NINE AND 00/100 ONLY.'],
+  [100,         'CNY', 'SAY RMB ONE HUNDRED AND 00/100 ONLY.'],
+  [101,         'CNY', 'SAY RMB ONE HUNDRED ONE AND 00/100 ONLY.'],
+  [110,         'CNY', 'SAY RMB ONE HUNDRED TEN AND 00/100 ONLY.'],
+  [999,         'CNY', 'SAY RMB NINE HUNDRED NINETY-NINE AND 00/100 ONLY.'],
+  [1000,        'CNY', 'SAY RMB ONE THOUSAND AND 00/100 ONLY.'],
+  [1001,        'CNY', 'SAY RMB ONE THOUSAND ONE AND 00/100 ONLY.'],
+  [1100,        'CNY', 'SAY RMB ONE THOUSAND ONE HUNDRED AND 00/100 ONLY.'],
+  [10000,       'CNY', 'SAY RMB TEN THOUSAND AND 00/100 ONLY.'],
+  [100000,      'CNY', 'SAY RMB ONE HUNDRED THOUSAND AND 00/100 ONLY.'],
+  [1000001,     'CNY', 'SAY RMB ONE MILLION ONE AND 00/100 ONLY.'],
+  [1000000,     'CNY', 'SAY RMB ONE MILLION AND 00/100 ONLY.'],
+  [1000000000,  'CNY', 'SAY RMB ONE BILLION AND 00/100 ONLY.'],
+  [0.05,        'CNY', 'SAY RMB ZERO AND 05/100 ONLY.'],
+  [0.5,         'CNY', 'SAY RMB ZERO AND 50/100 ONLY.'],
+  [1234.56,     'CNY', 'SAY RMB ONE THOUSAND TWO HUNDRED THIRTY-FOUR AND 56/100 ONLY.'],
+  [16572.26,    'CNY', 'SAY RMB SIXTEEN THOUSAND FIVE HUNDRED SEVENTY-TWO AND 26/100 ONLY.'],
+  [318511.40,   'CNY', 'SAY RMB THREE HUNDRED EIGHTEEN THOUSAND FIVE HUNDRED ELEVEN AND 40/100 ONLY.'],
+  [9510.99,     'USD', 'SAY U.S. DOLLARS NINE THOUSAND FIVE HUNDRED TEN AND 99/100 ONLY.'],
+  [16572.26,    'USD', 'SAY U.S. DOLLARS SIXTEEN THOUSAND FIVE HUNDRED SEVENTY-TWO AND 26/100 ONLY.'],
+  [1,           'EUR', 'SAY EURO ONE AND 00/100 ONLY.'],
+  [-100,        'CNY', 'SAY MINUS RMB ONE HUNDRED AND 00/100 ONLY.']
+];
+enCases.forEach(function(c){
+  var got = _amountToEnglish(c[0], c[1]);
+  console.log((c[1] + ' ' + c[0]).padStart(14) + ' → ' + got);
+  eq('英文大写 ' + c[1] + ' ' + c[0], got, c[2]);
+});
+
+/* 外币单中文大写带币种前缀 */
+var usdCn = _amountToChinese(16572.26, 'USD');
+console.log('美元单中文大写:', usdCn);
+ok('美元单中文大写带「美元」前缀', usdCn.indexOf('美元')===0, usdCn);
+ok('美元单中文大写金额正确', usdCn.indexOf('壹万陆仟伍佰柒拾贰元贰角陆分')>=0, usdCn);
+eq('欧元单中文大写前缀', _amountToChinese(100, 'EUR'), '欧元壹佰元整');
+eq('人民币单中文大写无前缀', _amountToChinese(100, 'CNY'), '壹佰元整');
+
+/* ===== 4c. 三种语言模式 ===== */
+console.log('\\n--- 三种语言模式 ---');
+var outZh   = buildQuotePrintHtml(quote, { lang:'zh' });
+var outEn   = buildQuotePrintHtml(quote, { lang:'en' });
+var outBoth = buildQuotePrintHtml(quote, { lang:'both' });
+
+ok('zh 只有中文标签', outZh.indexOf('客户')>=0 && outZh.indexOf('>Customer<')<0);
+ok('zh 表头中文', outZh.indexOf('产品名称')>=0 && outZh.indexOf('>Product<')<0);
+ok('zh 无英文大写', outZh.indexOf('SAY ')<0);
+ok('zh 有中文大写', outZh.indexOf('金额大写')>=0);
+ok('zh 条款说明无英文', outZh.indexOf('Cost, Insurance and Freight')<0);
+
+ok('en 只有英文标签', outEn.indexOf('>Customer<')>=0 && outEn.indexOf('>客户')<0);
+ok('en 表头英文', outEn.indexOf('Product')>=0 && outEn.indexOf('产品名称')<0);
+ok('en 标题只有 QUOTATION', outEn.indexOf('QUOTATION')>=0 && outEn.indexOf('报 价 单')<0);
+ok('en 无中文大写', outEn.indexOf('金额大写')<0 && outEn.indexOf('元整')<0);
+ok('en 有英文大写', outEn.indexOf('SAY U.S. DOLLARS ')>0);
+ok('en 签字栏英文', outEn.indexOf('For and on behalf of Seller')>=0 && outEn.indexOf('供方')<0);
+ok('en 条款说明英文', outEn.indexOf('Cost, Insurance and Freight')>=0);
+
+ok('both 同时含中英标签', outBoth.indexOf('客户')>=0 && outBoth.indexOf('Customer')>=0);
+ok('both 同时含两种大写', outBoth.indexOf('金额大写')>=0 && outBoth.indexOf('SAY U.S. DOLLARS ')>0);
+ok('both 含中英条款说明', outBoth.indexOf('含内陆运输')>=0 && outBoth.indexOf('Cost, Insurance and Freight')>=0);
+ok('双语表头币种不落单行', outBoth.indexOf('</span>（')<0, '币种符号被挤到第三行');
+ok('双语表头币种跟着中文', outBoth.indexOf('单价（')>=0);
+ok('英文表头币种在括号内', outEn.indexOf('Unit Price (')>=0);
+
+function totalNum(h){
+  var mm = h.match(/total-line">[^<]*?(?:\\$|¥|€)([\\d,]+\\.\\d\\d)/);
+  return mm ? parseFloat(mm[1].replace(/,/g,'')) : NaN;
+}
+var tZh = totalNum(outZh), tEn = totalNum(outEn), tBoth = totalNum(outBoth);
+console.log('合计 zh/en/both:', tZh, tEn, tBoth);
+ok('三模式合计金额一致', Math.abs(tZh-tEn)<0.005 && Math.abs(tZh-tBoth)<0.005, tZh+'/'+tEn+'/'+tBoth);
+
+/* 预览模式注入 A4 纸面样式，打印模式不注入 */
+var outPv = buildQuotePrintHtml(quote, { preview:true });
+ok('预览模式有纸面样式', outPv.indexOf('max-width:210mm')>=0);
+ok('打印模式无纸面样式', out.indexOf('max-width:210mm')<0);
+ok('预览模式仍是同一份内容', outPv.indexOf('ACME CORP')>=0 && outPv.indexOf('SAY U.S. DOLLARS ')>0);
 
 /* ===== 5. 无抬头时给提示而不崩 ===== */
 saveLetterhead({});

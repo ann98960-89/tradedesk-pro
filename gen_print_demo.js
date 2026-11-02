@@ -1,3 +1,4 @@
+/* 生成打印示例：同一份报价单，三种语言模式各一份，供目视检查版式 */
 const fs = require('fs');
 const { JSDOM } = require('jsdom');
 const html = fs.readFileSync('index.html','utf8');
@@ -41,15 +42,27 @@ var q = {
   items: JSON.stringify({ schema:2, meta:{ exchange_rate:1, version:1 }, lines: lines }),
   notes:'包装：按规格表执行\\n唛头：按客户要求\\n以上价格含 13% 增值税专用发票'
 };
-document.body.setAttribute('data-out', buildQuotePrintHtml(q));
+document.body.setAttribute('data-both', buildQuotePrintHtml(q, { lang:'both',  preview:true }));
+document.body.setAttribute('data-zh',   buildQuotePrintHtml(q, { lang:'zh',    preview:true }));
+document.body.setAttribute('data-en',   buildQuotePrintHtml(q, { lang:'en',    preview:true }));
 `;
 const s = doc.createElement('script');
 s.textContent = stubs + '\n' + calcBlk + '\n' + printBlk + '\n(function(){' + driver + '})();';
 doc.body.appendChild(s);
 
 setTimeout(()=>{
-  const out = doc.body.getAttribute('data-out');
-  if(!out){ console.log('生成失败'); process.exit(1); }
-  fs.writeFileSync('报价单打印预览示例.html', out, 'utf8');
-  console.log('已生成，长度', out.length);
+  const files = [
+    ['data-both', '报价单示例-双语.html'],
+    ['data-zh',   '报价单示例-中文.html'],
+    ['data-en',   '报价单示例-English.html']
+  ];
+  let n = 0;
+  files.forEach(([attr, name]) => {
+    const out = doc.body.getAttribute(attr);
+    if (!out) { console.log('生成失败:', name); return; }
+    fs.writeFileSync(name, out, 'utf8');
+    console.log('已生成', name, out.length, 'B');
+    n++;
+  });
+  if (!n) process.exit(1);
 }, 500);

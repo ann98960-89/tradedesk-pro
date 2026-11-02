@@ -91,8 +91,14 @@ ok('单一币种显示 $ 金额', s2.indexOf('$')>=0);
 allQuotes = _remoteRows.slice();
 
 /* ---- 客户预览：不能泄露成本信息 ---- */
+/* 预览现在直接渲染打印件本身（iframe srcdoc），因此读 srcdoc 而不是容器 innerHTML */
+function pvHtml(){
+  var f = document.getElementById('quote-preview-frame');
+  return f ? (f.srcdoc || '') : document.getElementById('quote-preview-body').innerHTML;
+}
 previewQuote('q1');
-var pv = document.getElementById('quote-preview-body').innerHTML;
+var pv = pvHtml();
+ok('预览用 A4 打印模板渲染', !!document.getElementById('quote-preview-frame'), '没有 iframe');
 ok('预览有客户名', pv.indexOf('ACME CORP')>=0);
 ok('预览有条款 CIF', pv.indexOf('CIF')>=0);
 ok('预览有合计', pv.indexOf('合计')>=0);
@@ -107,15 +113,17 @@ ok('预览不含 CNY 成本数字 8800', pv.indexOf('8800')<0 && pv.indexOf('8,8
 
 /* 预览金额核对：两行 CIF 合计 / 6.55 */
 var wantTotal = (16572.25 + 32886.5) / 6.55;   /* 第一行含 3% 暗佣 */
-var m = pv.match(/合计 Total \\(CIF\\)：[^$]*\\$([\\d,]+\\.\\d\\d)/);
-ok('预览合计金额正确', m && Math.abs(parseFloat(m[1].replace(/,/g,'')) - wantTotal) < 0.05,
-   m ? m[1] : '未匹配');
-console.log('预览合计:', m ? m[1] : '(未匹配)', ' 期望:', wantTotal.toFixed(2));
+var tl = pv.indexOf('class="num total-line">');
+var seg = tl >= 0 ? pv.slice(tl + 22, tl + 80) : '';
+var mm = seg.match(/[0-9,]+[.][0-9][0-9]/);
+var gotTotal = mm ? parseFloat(mm[0].replace(/,/g,'')) : NaN;
+ok('预览合计金额正确', Math.abs(gotTotal - wantTotal) < 0.05, gotTotal);
+console.log('预览合计:', gotTotal, ' 期望:', wantTotal.toFixed(2));
 console.log('预览包含说明:', (pv.match(/含内陆运输[^<]*/)||[''])[0]);
 
 /* ---- 预览 FOB 单（无运费）---- */
 previewQuote('q2');
-var pv2 = document.getElementById('quote-preview-body').innerHTML;
+var pv2 = pvHtml();
 ok('CNY 单预览用 ¥', pv2.indexOf('¥')>=0);
 ok('FOB 单预览说明含码头', pv2.indexOf('码头')>=0);
 
