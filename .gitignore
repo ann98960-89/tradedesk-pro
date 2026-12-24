@@ -6,3 +6,4 @@ _print_*.html
 
 # 轻量加固 SQL（含访问凭证，不提交到公开仓库）
 supabase_token_policy.sql
+supabase_token_policy_rollback.sql
