@@ -3126,6 +3126,9 @@ const _ALL_TABLES   = ['customers','todos','followups','customer_investigation',
 /* ---------- Supabase 云同步配置 ---------- */
 const _SB_URL  = 'https://nkpnlhlobpnlbayutslm.supabase.co';
 const _SB_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5rcG5saGxvYnBubGJheXV0c2xtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU1NDMwMTksImV4cCI6MjA5MTExOTAxOX0.WfxvFvsUWbgly1kunDQsVe8rKcRA4vfdY_GbtdKWG2k';
+/* 轻量访问凭证：云端 RLS 策略要求请求头 x-tdp-token 等于此值才放行。
+   仅用于挡住拿 anon key 直接调 API 的扫描/顺手尝试；非端到端保密（源码可读）。 */
+const _SB_TOKEN = 'tdp-access-2026-x9k7';
 let _sbAvailable = null; // null=未检测 true=可用 false=不可用
 
 /* ---------- 本地存储加密工具 ---------- */
@@ -3237,6 +3240,7 @@ async function _sbFetch(path, opts = {}) {
           'Content-Type': 'application/json',
           'apikey': _SB_KEY,
           'Authorization': 'Bearer ' + _SB_KEY,
+          'x-tdp-token': _SB_TOKEN,
           'Prefer': _prefer || 'return=representation',
           ...(fetchOpts.headers || {})
         }
@@ -3267,6 +3271,7 @@ async function _sbStorage(path, opts = {}) {
     const headers = {
       'apikey': _SB_KEY,
       'Authorization': 'Bearer ' + _SB_KEY,
+      'x-tdp-token': _SB_TOKEN,
       ...(opts.headers || {})
     };
     // 非二进制请求才加 Content-Type: application/json
@@ -4921,6 +4926,7 @@ const _encodedUploadPath = storagePath.split('/').map(encodeURIComponent).join('
 xhr.open('POST', `${_SB_URL}/storage/v1/object/${_SB_BUCKET}/${_encodedUploadPath}`);
       xhr.setRequestHeader('apikey', _SB_KEY);
       xhr.setRequestHeader('Authorization', 'Bearer ' + _SB_KEY);
+      xhr.setRequestHeader('x-tdp-token', _SB_TOKEN);
       xhr.setRequestHeader('x-upsert', 'true');
       // 上传进度
       xhr.upload.onprogress = (e) => {

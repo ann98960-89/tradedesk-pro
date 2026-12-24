@@ -63,7 +63,7 @@ function extractConst(src, name) {
 const calcBlk = (html.match(/\/\* ==== QUOTE_CALC_V2_START ====[\s\S]*?\/\* ==== QUOTE_CALC_V2_END ==== \*\//) || [])[0];
 if (!calcBlk) { console.log('!! QUOTE_CALC_V2 提取失败'); process.exit(1); }
 
-const CONSTS = ['_SB_URL', '_SB_KEY', '_SB_MAX_RETRY', '_sleep', '_NUMERIC_COLS', '_META_COLS',
+const CONSTS = ['_SB_URL', '_SB_KEY', '_SB_TOKEN', '_SB_MAX_RETRY', '_sleep', '_NUMERIC_COLS', '_META_COLS',
                 '_TABLE_COLS', '_PUSH_COL_MAP', '_PULL_COL_MAP', '_PUSH_REQUIRED', '_DECRYPT_FAIL_MARK'];
 const FNS = ['bufToB64', 'b64ToBuf', '_isNetErr', '_sbFetch', '_checkCloud', '_pushToCloud',
              'encryptValue', 'decryptValue', 'encryptObject', 'decryptObject',
