@@ -821,7 +821,7 @@ function guardPage(){if(!isPasswordSetup()){showLoginOverlay('setup');return fal
       </div>
       <div class="tdp-tips">
         <div class="tdp-tips-title">🛡️ 安全说明</div>
-        <div class="tdp-tip-item">密码经 100,000 次 PBKDF2 加固，极难暴力破解</div>
+        <div class="tdp-tip-item">密码经 210,000 次 PBKDF2 加固，极难暴力破解</div>
         <div class="tdp-tip-item">所有数据用 AES-256-GCM 加密后才写入数据库</div>
         <div class="tdp-tip-item">密码仅存于您的设备，任何人均无法读取</div>
       </div>
@@ -8224,11 +8224,11 @@ function addOrderItem(data) {
   const tbody = document.getElementById('order-items-tbody');
   const tr = document.createElement('tr');
   tr.innerHTML = `
-    <td><input type="text" class="form-control oitem-name" value="${data?.product_name||''}" placeholder="产品名称" style="font-size:12px;padding:6px 8px;"></td>
-    <td><input type="text" class="form-control oitem-spec" value="${data?.spec||''}" placeholder="规格" style="font-size:12px;padding:6px 8px;"></td>
-    <td><input type="number" class="form-control oitem-qty" value="${data?.quantity||''}" placeholder="0" style="font-size:12px;padding:6px 8px;"></td>
+    <td><input type="text" class="form-control oitem-name" value="${escHtml(data?.product_name||'')}" placeholder="产品名称" style="font-size:12px;padding:6px 8px;"></td>
+    <td><input type="text" class="form-control oitem-spec" value="${escHtml(data?.spec||'')}" placeholder="规格" style="font-size:12px;padding:6px 8px;"></td>
+    <td><input type="number" class="form-control oitem-qty" value="${escHtml(data?.quantity||'')}" placeholder="0" style="font-size:12px;padding:6px 8px;"></td>
     <td><select class="form-control oitem-unit" style="font-size:12px;padding:6px 8px;"><option>MT</option><option>KG</option><option>PC</option><option>SET</option><option>ROL</option><option>COIL</option><option>DRUM</option></select></td>
-    <td><input type="number" class="form-control oitem-price" value="${data?.unit_price||''}" placeholder="0.00" step="0.01" style="font-size:12px;padding:6px 8px;"></td>
+    <td><input type="number" class="form-control oitem-price" value="${escHtml(data?.unit_price||'')}" placeholder="0.00" step="0.01" style="font-size:12px;padding:6px 8px;"></td>
     <td class="oitem-subtotal" style="font-weight:700;color:#1a56db;padding:6px 8px;">$0.00</td>
     <td><button class="btn btn-ghost btn-sm" onclick="this.closest('tr').remove();" style="color:#dc2626;padding:2px;"><i class="fas fa-times" style="font-size:11px;"></i></button></td>
   `;
